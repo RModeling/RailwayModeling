@@ -1,3 +1,3 @@
 # RailwayModeling
 
-[Railway alignment networks](RailwayNetworks/) provides the initial segmentation, single-unit refinement, and M70 route-wide coordination networks with their pretrained PyTorch weights and synthetic route generation code.
+PyTorch source and pretrained weights for the multitask segmentation, single-unit refinement, and hierarchical graph network (H-GNN, M70). [Installation and usage](RailwayNetworks/)
