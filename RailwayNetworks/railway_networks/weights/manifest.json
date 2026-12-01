@@ -1,0 +1,20 @@
+{
+  "initial_segmentation.pth": {
+    "source_checkpoint_sha256": "35aef854b0673b9b67a376c3a13357fe13398d8acbaa0919211142088becad3f",
+    "sha256": "16caa057ad23fd76f882bf880fe180d705ca4e96a3baee4dffb61032825d28a3",
+    "bytes": 3902671,
+    "state_tensors": 155
+  },
+  "single_unit_refinement.pth": {
+    "source_checkpoint_sha256": "5ee9b85b4fe978fa7e2fddd4cdc79d5950b63559c72b93eb45f8c76253e7e9e9",
+    "sha256": "f38fb1672514ac8349cb1fcc04610690f71147e81cf1f9ec151ab4a4fdd02e82",
+    "bytes": 3350958,
+    "state_tensors": 29
+  },
+  "m70.pth": {
+    "source_checkpoint_sha256": "8eccaa9cebee42cb3855c8691912352a01464bf071be0e32b4ddbc7a01c966fa",
+    "sha256": "96eaf811a5c88714b7807944a3697f0563833c24adc79d22b5da76d7fe3f8fa0",
+    "bytes": 7075924,
+    "state_tensors": 173
+  }
+}

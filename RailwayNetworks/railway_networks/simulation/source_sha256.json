@@ -1,0 +1,16 @@
+{
+  "chenghua_sampling_template_v1_20261013.json": "466f6a70c84b185a5f1660f19767910eaa12bc2fed1b04c3f52ef5a2f02f2a0d",
+  "cm3_fixed_sample_store.py": "6ec1231bf87d3ebee44e83dfeabe0d0c544653e99316d36060df8de0e7b9722c",
+  "cm3_geometry_policy.py": "7307bd8adff940b30b9b9d5a40942dbfc7b1f2251ba507c24b87f4ae4760414b",
+  "cm3_observation_policy.py": "def25b58b4f875de7f64f048f143a7f0450593fd8f4079775b44e4c3d3df22f4",
+  "cm3_route_specs_runtime_v11_blind5020_random_internal2.py": "db28cfc6a0e5834daf59985c76c8787e7a6ac416e59d21bd184bc1488c54ba54",
+  "cm3_route_specs_runtime_v13_chenghua_sampling_leakfree.py": "c06628c90e9bd1c73257104b4797830760ad594c15d0b16d24cedc1e35ade7c0",
+  "cm3_route_specs_runtime_v5.py": "744fd1a1b20fb47b03ff57936b506b7824e2e8690551bd4a48dc6df3c252aca1",
+  "cm3_route_specs_runtime_v6_joint.py": "3e931966fe6c6daccc4a131bc88e4761b6f0214ec25bdf2c1bc7b07585d7a772",
+  "cm3_route_specs_runtime_v7_precise_shared_ls.py": "ebdae1f77e710b53bd75d5c53caaf03305bc79310298b99b1eb6189f8167549d",
+  "cm3_stage1_specialized_v6.py": "a0d792b33188db1039f3b63c91a87c5d5dd15d40fc968a36f02bbc79450dfde3",
+  "cm3_v18_extend70_data_20261019.py": "6e00ff753b4107e650f8958ecf415d53e1fb361a02b81abaa45e16d2b7dc229c",
+  "empirical_disturbance_scaled_c_20261015.py": "5252021ec2ef9894d2873013a55db0c551b1846b205814a0c110558ce5e86a53",
+  "make_cm3_joint_specs_v15_p95_difficult20k.py": "1841b2573a12f47418048fa28f9e52ee9ee49eaa23c1ae595cff8d84a8c7db05",
+  "materialize_cm3_fixed_samples_v6_joint.py": "70ba4f18c9e60755c6ef5d65e96d6c2988c88bba9b2fd25204ada42b58169095"
+}
