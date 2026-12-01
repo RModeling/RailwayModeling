@@ -24,11 +24,10 @@ from .cm3_geometry_policy import MINIMUM_STRAIGHT_M, RESOLVABLE_GEOMETRY, resolv
 
 RUNTIME_VERSION = _v5.RUNTIME_VERSION
 BASE_RUNTIME_SHA256 = hashlib.sha256(Path(_v5.__file__).read_bytes()).hexdigest()
-JOINT_GEOMETRY_POLICY = "joint_measured_envelope_v1"
+JOINT_GEOMETRY_POLICY = "synthetic_explicit_geometry_v1"
 JOINT_GEOMETRY_FAMILIES = (
     "small_radius_dense",
-    "chenghua_mixed_curves",
-    "alignment91_long_sparse",
+    "synthetic_broad",
 )
 GEOMETRY_KEYS = _v5.GEOMETRY_KEYS
 SAMPLE_KEYS = _v5.SAMPLE_KEYS

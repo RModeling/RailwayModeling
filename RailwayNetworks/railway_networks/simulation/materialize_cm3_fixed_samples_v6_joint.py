@@ -1,4 +1,4 @@
-from . import cm3_route_specs_runtime_v13_chenghua_sampling_leakfree as runtime
+from . import cm3_route_specs_runtime_v11_blind5020_random_internal2 as runtime
 from .cm3_stage1_specialized_v6 import support_features_for_spec
 from .cm3_fixed_sample_store import content_hash, spec_hash
 import torch

@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 from typing import Any, Mapping
 import torch
-from . import cm3_route_specs_runtime_v13_chenghua_sampling_leakfree as runtime
+from . import cm3_route_specs_runtime_v11_blind5020_random_internal2 as runtime
 
 SUPPORT_FEATURE_NAMES = (
     "raw_gap_excess",

@@ -1,1 +1,1 @@
-"""Synthetic railway geometry and calibrated observation generation."""
+"""Synthetic railway geometry and observation generation."""

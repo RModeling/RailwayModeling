@@ -35,14 +35,14 @@ M70 uses the inference path under which its weights were trained. The count-satu
 
 ## Synthetic route generation
 
-The [simulation module](railway_networks/simulation/) generates tangent, transition and circular-arc chains, sampled observations with calibrated disturbances, and labeled stage-one windows on the 10 m grid.
+The simulation module generates tangent, transition and circular-arc chains and adds independent Gaussian lateral noise to synthetic observations. It also produces labeled stage-one windows on the 10 m grid. [Simulation source](railway_networks/simulation/)
 
 ```sh
 python -m pip install "./RailwayNetworks[simulation]"
 python -m railway_networks.simulation.generate --output synthetic-demo --units 10 40 70 --count 2 --seed 20261019
 ```
 
-Use `--domain difficult` for small-radius and larger-turn geometry, or `--profile alignment91` for the second calibrated disturbance profile. The output contains a JSONL route index and one PyTorch file per route with design parameters, raw observations and resampled windows. A new output directory is required. Use disjoint seed ranges for independently generated splits.
+Use `--domain difficult` for small-radius and larger-turn geometry. The output contains a JSONL route index and one PyTorch file per route with design parameters, raw observations and resampled windows. A new output directory is required. Use disjoint seed ranges for independently generated splits.
 
-Use `--specs PATH` with your own calibrated JSONL or JSONL.GZ route specifications. Fresh generation uses the packaged geometry and observation routines with a new route roster. Reproducing the original experiment roster requires its original specifications and archived observations.
+Use `--specs PATH` to regenerate routes from a JSONL or JSONL.GZ index produced by this generator.
 

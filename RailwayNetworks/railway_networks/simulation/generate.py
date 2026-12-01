@@ -3,41 +3,30 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 import gzip
 import hashlib
 import json
 from pathlib import Path
 import re
-import threading
 
 import torch
 
-from . import cm3_route_specs_runtime_v13_chenghua_sampling_leakfree as runtime
+from . import cm3_route_specs_runtime_v11_blind5020_random_internal2 as runtime
 from . import cm3_route_specs_runtime_v5 as legacy_geometry
 from . import difficult_geometry, materialize_cm3_fixed_samples_v6_joint as materialize
-from .calibrated_observations import POLICY, _RAW_CACHE, empirical_raw
-from .cm3_fixed_sample_store import content_hash, spec_hash
+from .cm3_observation_policy import HIGH_PRECISION_POLICY
 from .cm3_route_specs_runtime_v6_joint import JOINT_GEOMETRY_POLICY, explicit_geometry_sha256
 
 
-PROFILES = {
-    "chenghua": (1.2544000000000002, 0.0174, 0.0075, 0.2, 2.5),
-    "alignment91": (1.2744, 0.0166, 0.0012, 0.0, 2.0),
-}
-_GENERATION_LOCK = threading.RLock()
-
-
-def make_spec(unit_count: int, seed: int, domain: str, profile: str, split: str) -> dict:
+def make_spec(unit_count: int, seed: int, domain: str, split: str) -> dict:
     """Create a fresh specification with independent geometry and observation seeds."""
     if not 1 <= unit_count <= 70 or seed < 0:
         raise ValueError("Use 1–70 units and a nonnegative seed.")
-    scale, corr, local, probability, heavy = PROFILES[profile]
-    route_id = f"synthetic_{seed}_{unit_count}_{domain}_{profile}"
+    route_id = f"synthetic_{seed}_{unit_count}_{domain}"
     spec = {
         "schema_version": 5,
         "route_id": route_id,
-        "base_alignment_id": f"synthetic_{seed}_{unit_count}_{domain}",
+        "base_alignment_id": route_id,
         "split": split,
         "unit_count": unit_count,
         "unit_band": f"{(unit_count - 1) // 10 * 10 + 1:02d}_{((unit_count - 1) // 10 + 1) * 10:02d}",
@@ -59,16 +48,7 @@ def make_spec(unit_count: int, seed: int, domain: str, profile: str, split: str)
         "shared_ls_policy": runtime.SHARED_LS_POLICY,
         "global_survey_policy": runtime.GLOBAL_SURVEY_POLICY,
         "interior_support_policy": runtime.INTERIOR_SUPPORT_POLICY,
-        "observation_policy": POLICY,
-        "empirical_disturbance_profile": profile,
-        "empirical_disturbance_parameters": dict(
-            correlated_sigma_m=corr,
-            local_sigma_m=local,
-            local_heavy_probability=probability,
-            local_heavy_scale=heavy,
-        ),
-        "empirical_disturbance_scale": scale,
-        "empirical_disturbance_seed": seed ^ 0x5DEECE66D,
+        "observation_policy": HIGH_PRECISION_POLICY,
     }
     if domain == "difficult":
         explicit, metrics = difficult_geometry._build_geometry({**spec, "low_speed_special": False})
@@ -82,7 +62,7 @@ def make_spec(unit_count: int, seed: int, domain: str, profile: str, split: str)
         geometry = legacy_geometry.geometry_from_spec(spec)
         explicit = dict(
             format="cm3_explicit_joint_geometry_v1", geometry_seed=seed,
-            family="chenghua_mixed_curves", source="legacy_uniform_v5",
+            family="synthetic_broad", source="legacy_uniform_v5",
             lengths_m=geometry.lengths.tolist(), radii_m=geometry.radii.tolist(),
             signs=geometry.signs.tolist(),
         )
@@ -96,35 +76,12 @@ def make_spec(unit_count: int, seed: int, domain: str, profile: str, split: str)
     return spec
 
 
-@contextmanager
-def _calibrated_runtime():
-    with _GENERATION_LOCK:
-        saved = runtime._v7._noisy_raw_measurements
-        _RAW_CACHE.clear()
-        runtime._v7._noisy_raw_measurements = empirical_raw
-        try:
-            yield
-        finally:
-            runtime._v7._noisy_raw_measurements = saved
-            _RAW_CACHE.clear()
-
-
 def materialize_route(spec: dict) -> dict:
     """Generate a full route and its labeled stage-one windows in memory."""
     source = {key: value for key, value in spec.items() if not key.startswith(("fixed_sample", "_"))}
-    if source["observation_policy"] != POLICY:
-        raise ValueError(f"Expected the {POLICY} policy.")
-    with _calibrated_runtime():
-        payload = materialize.build_sample({**source, "observation_policy": "high_precision_v1"})
-    payload.update(spec=source, spec_sha256=spec_hash(source))
-    samples = [payload["sample"], *payload["windows"]]
-    for sample in samples:
-        sample.update(
-            observation_policy=POLICY, observation_missing=False,
-            observation_flow="clean_geometry_plus_scaled_c_disturbance_then_raw_interpolation",
-        )
-    payload["content_hashes"] = [content_hash(sample) for sample in samples]
-    return payload
+    if source.get("observation_policy") != HIGH_PRECISION_POLICY:
+        raise ValueError(f"Expected the {HIGH_PRECISION_POLICY} observation policy.")
+    return materialize.build_sample(source)
 
 
 def _read_specs(path):
@@ -142,7 +99,6 @@ def main():
     parser.add_argument("--seed", type=int, default=20261019)
     parser.add_argument("--split", choices=["train", "val", "test"], default="train")
     parser.add_argument("--domain", choices=["broad", "difficult"], default="broad")
-    parser.add_argument("--profile", choices=PROFILES, default="chenghua")
     args = parser.parse_args()
     if args.count < 1:
         parser.error("--count must be positive")
@@ -150,7 +106,7 @@ def main():
     torch.set_num_threads(1)
     specs = (
         _read_specs(args.specs) if args.specs
-        else (make_spec(n, args.seed + i, args.domain, args.profile, args.split)
+        else (make_spec(n, args.seed + i, args.domain, args.split)
               for n in args.units for i in range(args.count))
     )
     with (args.output / "specs.jsonl").open("x", encoding="utf-8", newline="\n") as index:
