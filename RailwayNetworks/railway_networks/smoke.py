@@ -10,6 +10,7 @@ from . import (
     load_local_refinement,
     load_m70,
     make_route_record,
+    observed_log_curvature_from_points,
     predict_route_actions,
 )
 from .geometry import bucket, construct_elements
@@ -36,9 +37,14 @@ def main():
     transition = torch.zeros_like(circle)
     transition[:, 32:42] = 1
     transition[:, 86:96] = 1
+    observed_log_height = observed_log_curvature_from_points(
+        window[0], axis, torch.linspace(0, 12_000, 128)
+    )[None]
     local_features = build_local_input(
-        torch.zeros(1, 490), log_radius, circle, transition
+        torch.zeros(1, 490), log_radius, circle, transition, observed_log_height
     )
+    assert torch.equal(local_features[:, -128:], observed_log_height)
+    assert not torch.equal(local_features[:, -128:], log_radius)
     with torch.no_grad():
         output = local(local_features)
     assert output["action"].shape == (1, 4) and torch.isfinite(output["action"]).all()

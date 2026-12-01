@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import torch
@@ -66,9 +67,10 @@ def _make_input(
     data: dict[str, torch.Tensor], config: V80Config | None = None
 ) -> torch.Tensor:
     init_log_height = data["init_log_height"].float()
-    observed_log_height = data["observed_log_height"].float()
     if config is not None and bool(config.disable_observed_curvature_input):
         observed_log_height = init_log_height
+    else:
+        observed_log_height = data["observed_log_height"].float()
     parts = [
         data["feature"].float(),
         init_log_height,
@@ -230,20 +232,77 @@ def _clamp_action_ls_by_radius(
     return clamped
 
 
+def observed_log_curvature_from_points(
+    raw_points: torch.Tensor,
+    raw_station_m: torch.Tensor,
+    station_m: torch.Tensor,
+) -> torch.Tensor:
+    """Build the V80 log-curvature profile on a grid relative to the first observation."""
+    if (
+        raw_station_m.ndim != 1
+        or raw_points.shape != (raw_station_m.numel(), 2)
+        or station_m.ndim != 1
+    ):
+        raise ValueError("Expected raw XY points [points, 2] and one-dimensional station arrays.")
+    grid = station_m.to(dtype=torch.float64).contiguous()
+    points = raw_points.to(device=grid.device, dtype=grid.dtype)
+    mileage = raw_station_m.to(device=grid.device, dtype=grid.dtype)
+    if mileage.numel() < 5:
+        return torch.zeros_like(grid, dtype=torch.float32)
+    mileage = mileage - mileage[0]
+    valid = torch.diff(mileage) > 1.0e-6
+    if valid.sum() < 4:
+        return torch.zeros_like(grid, dtype=torch.float32)
+
+    segments = torch.diff(points, dim=0)[valid]
+    segment_stations = (0.5 * (mileage[:-1] + mileage[1:]))[valid]
+    headings = torch.atan2(segments[:, 1], segments[:, 0])
+    turns = torch.diff(headings)
+    turns = torch.where(turns > math.pi, turns - math.tau, turns)
+    turns = torch.where(turns < -math.pi, turns + math.tau, turns)
+    distances = torch.diff(segment_stations)
+    valid_turns = distances > 1.0e-6
+    if valid_turns.sum() < 3:
+        return torch.zeros_like(grid, dtype=torch.float32)
+    curvature = turns[valid_turns] / distances[valid_turns]
+    if curvature.numel() >= 7:
+        curvature = torch.nn.functional.avg_pool1d(
+            curvature[None, None], kernel_size=7, stride=1, padding=3
+        )[0, 0]
+
+    curvature_stations = (0.5 * (segment_stations[:-1] + segment_stations[1:]))[valid_turns]
+    height = (V80Config.reference_radius_m * curvature.abs()).clamp(1.0e-5, 20.0).log()
+    right = torch.searchsorted(curvature_stations, grid).clamp(1, height.numel() - 1)
+    left = right - 1
+    fraction = (grid - curvature_stations[left]) / (
+        curvature_stations[right] - curvature_stations[left]
+    )
+    inside = (grid >= curvature_stations[0]) & (grid <= curvature_stations[-1])
+    return torch.where(
+        inside, torch.lerp(height[left], height[right], fraction), math.log(1.0e-5)
+    ).float()
+
+
 def build_local_input(
     features: torch.Tensor,
     initial_log_radius: torch.Tensor,
     circular_support: torch.Tensor,
     transition_support: torch.Tensor,
+    observed_log_height: torch.Tensor | None = None,
+    *,
+    disable_observed_curvature_input: bool = False,
 ) -> torch.Tensor:
-    """Assemble the 490 hand-built features and four 128-bin input channels."""
+    """Pack the four map channels, using measured log-curvature by default."""
+    if disable_observed_curvature_input:
+        observed_log_height = initial_log_radius
+    elif observed_log_height is None or observed_log_height.shape != initial_log_radius.shape:
+        raise ValueError("Provide observed_log_height with the same shape as initial_log_radius.")
     return _make_input(
         {
             "feature": features,
             "init_log_height": initial_log_radius,
             "init_circle": circular_support,
             "init_spiral": transition_support,
-            "observed_log_height": initial_log_radius,
+            "observed_log_height": observed_log_height,
         },
-        V80Config(disable_observed_curvature_input=True),
     )
